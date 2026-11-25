@@ -5,7 +5,8 @@ recording of English speech. It uses utterance-level embeddings from frozen self
 nearest-neighbour retrieval and light classifiers. No deep model is trained. All processing runs on your machine.
 User audio is never sent to an external service.
 
-**Status.** Milestone 1 (data) is done. The prediction pipeline is Milestone 2.
+**Status.** Milestones 1 (data) and 2 (prototype: WavLM-base-plus layer 6, kNN only) are done. Milestone 3 adds
+the layer sweep, more encoders, nuisance reduction, the linear probe, calibration and the full evaluation report.
 
 ## Setup
 
@@ -37,7 +38,30 @@ uv run accent-id data build-manifest
 `data build-manifest` decodes every recording, runs voice activity detection, writes `data/manifest.parquet`
 and `data/label_log.csv`, and prints the speaker counts. A copy of the counts goes to `reports/data_summary.md`.
 
-Commands that come with later milestones are `embed`, `evaluate`, `fit` and `predict`.
+```bash
+uv run accent-id embed --encoder wavlm-base-plus --layers all
+```
+
+```bash
+uv run accent-id evaluate --encoder wavlm-base-plus --layer 6
+```
+
+```bash
+uv run accent-id fit --encoder wavlm-base-plus --layer 6
+```
+
+```bash
+uv run accent-id predict my_recording.m4a
+```
+
+`embed` caches mean+std pooled vectors for every window and every layer, so evaluation never recomputes them. It
+checkpoints its work in shards and resumes after an interruption. `evaluate` runs the speaker-disjoint 5-fold
+cross-validation and saves the metrics to `reports/cv_l1_{encoder}_L{layer}.json`. `fit` fits the final model on
+all reference recordings and saves it to `models/{encoder}-L{layer}/`. `fit --exclude rec1,rec2 --out DIR` holds
+speakers out for a demonstration. `predict` accepts wav, mp3, m4a, ogg, flac and webm, and anything else ffmpeg
+reads. It takes `--top N`, `--json`, `--max-seconds 60` (speech analysed at most) and `--model DIR`.
+For an HPC cluster, `slurm/embed.sbatch` is a one-GPU template with the partition and the account left as
+placeholders.
 
 ## Reference data
 
@@ -85,6 +109,80 @@ recording. 29 L1s reach 15 speakers. Spanish has 162 speakers. Its Rioplatense z
 13 of them, and Argentina alone has 9. Chile (6) falls below the threshold. The tables are in
 `reports/data_summary.md`.
 
+## Pipeline
+
+```
+audio → ffmpeg (16 kHz mono) → loudness −23 LUFS → Silero VAD (speech only) → 6 s windows, 3 s hop
+  → frozen encoder → hidden states of one layer → mean+std over frames per window
+  → recording vector = mean of window vectors → z-score → cosine kNN (k = 10)
+  → P(L1), P(variety | L1), nearest speakers, confidence flag
+```
+
+Design decisions in Milestone 2:
+
+- **One front end for everything.** `audio.prepare_speech` serves the manifest, `embed` and `predict`, so reference
+  and query audio go through identical steps. The cache stores a fingerprint of these settings and refuses to load
+  when they change.
+- **Windows.** All windows are 6 s long. If the full windows leave at least 2 s uncovered at the end, one more
+  window aligned to the end covers it. Input shorter than 6 s becomes a single window.
+- **No padding inside a batch.** WavLM-base normalises its first convolution over time (group norm), so zero
+  padding changed a 4 s window's vector by up to 0.07 per value. The encoder therefore batches only windows of
+  identical length.
+- **Reference database and queries.** The kNN database holds one vector per reference recording. A query
+  recording is classified window by window against this database, and the per-window log-probabilities are
+  averaged. The window agreement reported by `predict` counts the windows whose own top-1 matches the final
+  label. Retrieval of the nearest speakers and the out-of-distribution check use the mean of the query windows.
+- **Votes.** A neighbour's vote weight is exp(cosine / 0.1). A small pseudo-vote per class (0.01) keeps the
+  log-probabilities finite. Only classes that reach the minimum size vote. The nearest-speaker list searches the
+  whole database, small classes included.
+- **Variety.** The variety head of an L1 is a kNN restricted to that L1's speakers in varieties with at least
+  8 speakers. It exists only where at least two varieties qualify (Arabic, Dutch, English, French, German, Mandarin
+  and Spanish at zone level). Otherwise `predict` prints the counts and says the reference data are insufficient.
+- **Confidence.** A result is flagged uncertain if the top-1 probability is below 0.35, or if the nearest reference
+  recording is farther away (cosine distance) than the 95th percentile of nearest-neighbour distances within the
+  reference set.
+- **Cross-validation.** Folds are built on speakers with `StratifiedGroupKFold`. Every reducer, head and threshold
+  is fit inside the fold. `tests/test_folds.py` fails if a test speaker reaches any fitted object. The class sets
+  come from the full data so that every fold predicts the same 29 L1s. They depend on label counts only.
+- **Local only.** Model weights load from the local Hugging Face cache without contacting the hub. The hub is
+  contacted once, to download weights that are not cached yet. User audio never leaves the machine.
+
+On an Apple M5 Pro (Metal), embedding the archive with WavLM-base-plus took 5.3 min. The encoder ran at 273×
+real time, and decoding plus VAD needed 11 CPU-minutes across 6 worker processes. One `predict` call takes about
+9 s, most of it for loading libraries and the model.
+
+## Results so far (Milestone 2)
+
+WavLM-base-plus, layer 6, z-score, kNN, speaker-disjoint 5-fold CV over the 1,628 speakers of the 29 L1s with at
+least 15 speakers:
+
+| Metric | Value |
+|---|---|
+| Top-1 accuracy | 0.606 (folds 0.56–0.63) |
+| Top-3 accuracy | 0.751 |
+| Macro-F1 | 0.361 |
+| Balanced accuracy (mean recall) | 0.321 |
+| Top-1 on the 1,049 non-English speakers | 0.399 |
+| Majority class (English) | 0.356 |
+| Uniform chance | 0.034 |
+
+Most of the gain over the majority baseline comes from English (recall 0.98). The kNN votes favour the large
+classes, and recall is below 0.3 for 15 of the 29 L1s. Macedonian has a recall of 0.85 with 26 speakers, higher
+than every other non-English L1. We suspect a shared recording setup for those speakers. Milestone 3 tests this
+with the MFCC baseline and the speaker and channel diagnostics.
+
+## Models and licences
+
+| Component | Licence |
+|---|---|
+| Speech Accent Archive | CC BY-NC-SA (2.0 or 4.0, see above), non-commercial |
+| `microsoft/wavlm-base-plus`, `microsoft/wavlm-large` | No licence on the model card. The `microsoft/unilm` repository that released WavLM is MIT. |
+| `facebook/wav2vec2-xls-r-300m` | Apache-2.0 |
+| `openai/whisper-small`, `openai/whisper-medium` | Apache-2.0 |
+| `Jzuluaga/accent-id-commonaccent_ecapa` | MIT |
+| Silero VAD | MIT |
+| Vox-Profile models (if added later) | Non-commercial |
+
 ## Planned sources
 
 `accent_id/sources.py` defines the loader interface. Stubs exist for Common Voice English (free-text accent
@@ -96,3 +194,7 @@ field), EdAcc (conversational, segment-level) and L2-ARCTIC (read speech). None 
   (Milestone 3).
 - The Spanish zones have 6 to 46 speakers each. Variety results will have wide confidence intervals.
 - US regions are assigned by state of birth. People move, and a state is a coarse proxy for a dialect region.
+- Speaker and channel information probably leak into the neighbours. In the held-out demonstration, 11 of the 15
+  nearest reference speakers had the same sex as the query, where chance would give 7 or 8. Milestone 3 measures
+  this properly with a sex probe.
+- The kNN probabilities are not calibrated. Temperature scaling comes in Milestone 3.

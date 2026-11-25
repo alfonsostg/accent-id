@@ -44,3 +44,84 @@ manifest:
   sources: [saa]                 # other registered sources: commonvoice, edacc, l2arctic (stubs)
   label_log: data/label_log.csv  # every L1 merge, exclusion, country fix and unplaced zone
   summary_report: reports/data_summary.md
+
+device: auto                     # auto = mps if available, then cuda, then cpu
+
+# Encoder registry. kind: hf_ssl (wav2vec2-style HF models), whisper, ecapa, mfcc.
+# layers: "all" or a list of hidden-state indices (0 = input to the first transformer layer).
+encoders:
+  wavlm-base-plus:
+    kind: hf_ssl
+    hf_id: microsoft/wavlm-base-plus
+    sample_rate: 16000
+    layers: all
+    default_layer: 6
+    batch_size: 16
+  wavlm-large:
+    kind: hf_ssl
+    hf_id: microsoft/wavlm-large
+    sample_rate: 16000
+    layers: all
+    default_layer: 12
+    batch_size: 8
+  xls-r-300m:
+    kind: hf_ssl
+    hf_id: facebook/wav2vec2-xls-r-300m
+    sample_rate: 16000
+    layers: all
+    default_layer: 12
+    batch_size: 8
+  whisper-small:
+    kind: whisper
+    hf_id: openai/whisper-small
+    sample_rate: 16000
+    layers: all
+    default_layer: 8
+    batch_size: 8
+  whisper-medium:
+    kind: whisper
+    hf_id: openai/whisper-medium
+    sample_rate: 16000
+    layers: all
+    default_layer: 16
+    batch_size: 4
+  ecapa-commonaccent:
+    kind: ecapa
+    hf_id: Jzuluaga/accent-id-commonaccent_ecapa
+    sample_rate: 16000
+    layers: [0]
+    default_layer: 0
+    batch_size: 16
+  mfcc:
+    kind: mfcc
+    sample_rate: 16000
+    n_mfcc: 40
+    layers: [0]
+    default_layer: 0
+    batch_size: 64
+
+embed:
+  workers: 6                     # decode + VAD processes feeding the encoder
+  shard_size: 200                # recordings per checkpoint shard (resume after interruption)
+  window_dtype: float16          # precision of the per-window cache
+
+reduce:
+  steps: [zscore]                # Milestone 2. Milestone 3 adds pca_whiten and lda.
+
+knn:
+  k: 10
+  temperature: 0.1               # vote weight = exp(cosine / temperature)
+  smoothing: 0.01                # pseudo-vote per class, keeps log-probabilities finite
+  vote_min_speakers: true        # vote only over classes with >= min_speakers_*; retrieval uses everyone
+
+variety:
+  level: zone                    # zone or country
+
+predict:
+  top: 5
+  nearest: 5
+  min_top1_prob: 0.35            # below this the result is flagged "uncertain"
+  ood_percentile: 95             # nearest-neighbour distance above this percentile of the reference set -> "uncertain"
+
+evaluate:
+  n_folds: 5

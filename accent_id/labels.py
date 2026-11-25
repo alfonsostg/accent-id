@@ -163,3 +163,30 @@ class Geography:
     def short_name(self, l1: str, zone: str) -> str:
         table = self.l1_tables.get(normalize_text(l1)) or {}
         return (table.get("short") or {}).get(zone, zone)
+
+
+# --------------------------------------------------------------------------- display
+
+_UPPER = {"usa", "uk", "dc", "uae", "us"}
+
+
+def pretty_words(text) -> str:
+    """'buenos aires, argentina' -> 'Buenos Aires, Argentina'; keeps USA/UK upper case."""
+    text = normalize_text(text)
+    out = []
+    for part in text.split(" "):
+        out.append(part.upper() if part.strip(",") in _UPPER else part[:1].upper() + part[1:])
+    return " ".join(out)
+
+
+def pretty_zone(zone, geo: "Geography | None" = None, l1: str | None = None) -> str:
+    if zone is None or (isinstance(zone, float) and math.isnan(zone)):
+        return "(unplaced)"
+    if geo is not None and l1 is not None:
+        short = geo.short_name(l1, zone)
+        if short != zone:
+            return short
+    if "/" in zone and zone.split("/", 1)[0].islower():
+        country, region = zone.split("/", 1)
+        return f"{pretty_words(country)} {pretty_words(region.replace('_', ' '))}"
+    return pretty_words(zone) if zone.islower() else zone

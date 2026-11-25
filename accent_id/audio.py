@@ -96,3 +96,35 @@ def make_windows(n_samples: int, sr: int, length_s: float, hop_s: float, min_las
     if n_samples - windows[-1][1] >= min_last:
         windows.append((n_samples - win, n_samples))
     return windows
+
+
+def prepare_speech(
+    path: str | Path,
+    cfg: dict,
+    start_s: float | None = None,
+    end_s: float | None = None,
+    max_speech_s: float | None = None,
+):
+    """The shared front end: decode -> 16 kHz mono -> loudness -> VAD -> speech only.
+
+    Used by the manifest, by `embed` and by `predict`, so that reference and query
+    audio go through the same steps. Returns (speech, duration_s, vad_result).
+    """
+    from accent_id.vad import apply_vad
+
+    sr = cfg["audio"]["sample_rate"]
+    dur = None if start_s is None or end_s is None else end_s - start_s
+    x = load_audio(path, sr=sr, start_s=start_s, duration_s=dur)
+    x = loudness_normalize(x, sr, cfg["audio"]["target_lufs"], cfg["audio"]["peak_limit"])
+    res = apply_vad(x, sr, cfg["vad"])
+    speech = res.speech
+    if max_speech_s is not None:
+        speech = speech[: int(max_speech_s * sr)]
+    return speech, len(x) / sr, res
+
+
+def window_audio(speech: np.ndarray, cfg: dict) -> tuple[list[np.ndarray], list[tuple[int, int]]]:
+    sr = cfg["audio"]["sample_rate"]
+    w = cfg["windows"]
+    bounds = make_windows(len(speech), sr, w["length_s"], w["hop_s"], w["min_last_s"])
+    return [speech[s:e] for s, e in bounds], bounds
