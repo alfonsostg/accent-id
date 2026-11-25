@@ -1,0 +1,28 @@
+# data, caches and fitted models are never committed
+data/
+cache/
+models/
+*.mp3
+*.wav
+*.m4a
+*.flac
+*.ogg
+*.webm
+
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+*.egg-info/
+.ipynb_checkpoints/
+
+# os / editors
+.DS_Store
+.vscode/
+.idea/
+
+# secrets
+kaggle.json
+access_token
+.env

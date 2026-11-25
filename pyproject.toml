@@ -1,0 +1,43 @@
+[project]
+name = "accent-id"
+version = "0.1.0"
+description = "Prototype that predicts a speaker's native language (L1) and regional variety from English speech"
+readme = "README.md"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+    "torch==2.15.0",
+    "torchaudio==2.11.1",
+    "transformers==5.24.1",
+    "soundfile==0.14.0",
+    "librosa==0.11.0",
+    "pyloudnorm==0.2.0",
+    "silero-vad==6.3",
+    "scikit-learn==1.9.1",
+    "numpy==2.4.6",
+    "pandas==3.1.1",
+    "pyarrow==26.0.1",
+    "matplotlib==3.11.2",
+    "typer==0.29.2",
+    "rich==15.0.0",
+    "pyyaml==6.0.4",
+]
+
+[project.optional-dependencies]
+ecapa = ["speechbrain==1.1.2"]
+
+[dependency-groups]
+dev = ["pytest==9.2.0"]
+
+[project.scripts]
+accent-id = "accent_id.cli:app"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["accent_id"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["slow: needs the downloaded archive or model weights"]

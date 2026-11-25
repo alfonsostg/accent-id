@@ -1,0 +1,35 @@
+# L1 normalisation. Values are lower-cased and whitespace-collapsed first, then
+# mapped through `merges` (alias -> canonical). Every merge that changes a label
+# present in the data is logged to data/l1_merges.csv when the manifest is built.
+#
+# Only obvious duplicates are merged (two names for one language). Closely related
+# but distinct languages stay apart; see `related_not_merged` below.
+
+merges:
+  tagalog: [filipino]                 # Filipino is standardised Tagalog
+  dutch: [vlaams, flemish]            # Flemish = Dutch as spoken in Belgium; the variety stays in `country`
+  sinhala: [sinhalese]
+  mandinka: [mandingo]                # older name of the same language
+  mandarin: [chinese mandarin, mandarin chinese, putonghua]
+  cantonese: [chinese cantonese, yue]
+  farsi: [persian, iranian persian]
+  spanish: [castilian, espanol, español]
+  swahili: [kiswahili]
+  english: [english (native)]
+  belarusian: [belarusan]
+  kyrgyz: [kirghiz]
+
+# Rows whose L1 is one of these are dropped from the manifest (not human speakers).
+exclude: [synthesized]
+
+# Documented on purpose, NOT merged:
+related_not_merged:
+  - [farsi, dari, tajiki]                 # Iranian / Afghan / Tajik Persian
+  - [serbian, croatian, bosnian]          # one diasystem, separate labels in the archive
+  - [twi, fanti, akan, ashanti]           # Akan dialects
+  - [mandarin, taiwanese, wu, xiang, gan, hakka, teochew, hainanese, taishan]
+  - [german, bavarian, luxembourgeois]
+  - [italian, sicilian, sardinian]
+  - [rwanda, rundi]
+  - [amazigh, kabyle]
+  - [hindi, urdu]

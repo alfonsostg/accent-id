@@ -1,0 +1,94 @@
+# Regional varieties within an L1.
+#
+#   variety_country = normalised country of birth
+#   variety_zone    = dialect zone that groups countries, so classes get more speakers
+#
+# To add an L1, add an entry under `l1:` with a `zones:` table (zone -> countries).
+# Countries that are not listed in a table get no zone (null) and are logged.
+# L1s without an entry use `default_zone` (`country`: the zone is the country).
+
+default_zone: country
+
+# Country spellings in the metadata -> canonical name.
+country_aliases:
+  virginia: usa                        # english418: "arlington, virginia"
+  united states: usa
+  united states of america: usa
+  us: usa
+  united kingdom: uk
+  great britain: uk
+  england: uk
+  scotland: uk
+  wales: uk
+  northern ireland: uk
+  bosnia: bosnia and herzegovina
+  slovak republic: slovakia
+  romanian: romania
+  trinidad: trinidad and tobago
+  sicily: italy
+  the bahamas: bahamas
+
+l1:
+  spanish:
+    zones:
+      Rioplatense: [argentina, uruguay]
+      Chilean: [chile]
+      Andean: [peru, bolivia, ecuador]
+      Colombian/Venezuelan: [colombia, venezuela]
+      Caribbean: [cuba, puerto rico, dominican republic]
+      Mexican/Central American: [mexico, guatemala, honduras, el salvador, nicaragua, costa rica, panama]
+      Peninsular: [spain]
+    short:                              # labels for compact output
+      Rioplatense: Rioplatense (AR/UY)
+      Mexican/Central American: Mexican/C. American
+      Peninsular: Peninsular (ES)
+      Colombian/Venezuelan: Colombian/Venezuelan
+      Andean: Andean (PE/BO/EC)
+
+  english:
+    zones: country                      # zone = country ...
+    subdivide:
+      usa: us_regions                   # ... except the USA, split by state of birth
+
+  # Suggested extensions. Edit freely.
+  portuguese:
+    zones:
+      Brazilian: [brazil]
+      European: [portugal]
+      African: [angola, mozambique, cape verde, guinea-bissau, sao tome and principe]
+
+  arabic:
+    zones:
+      Gulf: [saudi arabia, kuwait, qatar, bahrain, oman, united arab emirates, yemen]
+      Levantine: [lebanon, syria, jordan, israel, israel (occupied territory), palestine]
+      Iraqi: [iraq]
+      Egyptian/Sudanese: [egypt, sudan]
+      Maghrebi: [morocco, algeria, tunisia, libya]
+
+# US states -> approximate dialect regions (state level; after the Atlas of North
+# American English, coarsened because the archive gives only city and state).
+# Zone names become e.g. "usa/south".
+subdivisions:
+  us_regions:
+    country: usa
+    aliases:
+      va: virginia
+      dc: district of columbia
+      washington dc: district of columbia
+      washington d.c.: district of columbia
+      "hawai'i": hawaii
+      ny: new york
+      ca: california
+      pa: pennsylvania
+      nj: new jersey
+      tx: texas
+      ma: massachusetts
+    regions:
+      new_england: [maine, new hampshire, vermont, massachusetts, rhode island, connecticut]
+      mid_atlantic: [new york, new jersey, pennsylvania, delaware, maryland, district of columbia]
+      north_central: [michigan, wisconsin, minnesota, north dakota, south dakota]
+      midland: [ohio, indiana, illinois, iowa, missouri, kansas, nebraska, west virginia]
+      south: [virginia, north carolina, south carolina, georgia, florida, alabama, mississippi,
+              tennessee, kentucky, arkansas, louisiana, texas, oklahoma]
+      west: [california, oregon, washington, idaho, nevada, utah, arizona, new mexico, colorado,
+             wyoming, montana, alaska, hawaii]

@@ -1,0 +1,46 @@
+# accent-id default configuration. Every threshold lives here.
+seed: 1234
+
+paths:
+  raw: data/raw                  # one sub-folder per source
+  manifest: data/manifest.parquet
+  cache: cache
+  models: models
+  reports: reports
+
+download:
+  kaggle_slug: rtatman/speech-accent-archive
+  saa_subdir: saa                # data/raw/saa
+  ask_above_gb: 2.0              # ask before downloading anything larger
+
+audio:
+  sample_rate: 16000
+  target_lufs: -23.0             # EBU R128 integrated loudness
+  peak_limit: 0.99               # rescale if normalisation would clip
+  max_seconds: 60                # predict: analyse at most this much speech
+  min_speech_warn_s: 10          # predict: warn below this much speech
+  recommended_speech_s: 30
+
+vad:
+  backend: silero
+  threshold: 0.5
+  min_speech_ms: 250
+  min_silence_ms: 100
+  speech_pad_ms: 30
+
+windows:
+  length_s: 6.0
+  hop_s: 3.0
+  min_last_s: 2.0                # keep a trailing partial window only if at least this long
+
+labels:
+  min_speakers_l1: 15            # below this: kept for kNN retrieval, excluded from training and headline metrics
+  min_speakers_variety: 8
+  aliases_file: config/l1_aliases.yaml
+  zones_file: config/variety_zones.yaml
+
+manifest:
+  workers: 8                     # parallel decode + VAD when building the manifest
+  sources: [saa]                 # other registered sources: commonvoice, edacc, l2arctic (stubs)
+  label_log: data/label_log.csv  # every L1 merge, exclusion, country fix and unplaced zone
+  summary_report: reports/data_summary.md
