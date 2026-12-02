@@ -171,6 +171,36 @@ classes, and recall is below 0.3 for 15 of the 29 L1s. Macedonian has a recall o
 than every other non-English L1. We suspect a shared recording setup for those speakers. Milestone 3 tests this
 with the MFCC baseline and the speaker and channel diagnostics.
 
+## Web demo
+
+[alfonsosantiago.me/accentID](https://alfonsosantiago.me/accentID/) runs the Milestone 2 model in the
+visitor's browser, so no audio leaves the device. `web/export.py` writes what the page needs:
+- WavLM-base-plus cut after layer 6 with the pooling, exported to ONNX in fp32 with the same weights;
+- the Silero VAD ONNX build;
+- the reference vectors and a JSON file with the scaler, heads, labels and thresholds.
+
+The export checks each piece before writing it. On real speech, the ONNX encoder differs from PyTorch by
+at most 1e-6, and the ONNX VAD finds the same segments as the JIT model on all test files.
+
+`web/push.py` uploads the files to the Hugging Face model repository `alfstg/accent-id-web`. The page
+pins one commit of it. A browser check on 8 files gave these results:
+- With the same 16 kHz input, the browser reproduced the Python segments, window vectors (cosine 1.0) and
+  scores (within 1e-6).
+- With the browser decoding the original MP3/M4A itself, the top language and the confidence flag still
+  matched on all 8 files, and scores moved by up to 0.05.
+
+```bash
+uv run --extra web python web/export.py
+```
+
+```bash
+uv run --extra web --with huggingface_hub python web/push.py
+```
+
+`space/` holds a Gradio version of the demo. It runs locally with
+`uv run python space/build.py`, then `python app.py` inside `space/dist`. Hosting it as a Hugging Face
+Space now needs a paid PRO plan, which is why the published demo runs in the browser instead.
+
 ## Models and licences
 
 | Component | Licence |
@@ -181,6 +211,7 @@ with the MFCC baseline and the speaker and channel diagnostics.
 | `openai/whisper-small`, `openai/whisper-medium` | Apache-2.0 |
 | `Jzuluaga/accent-id-commonaccent_ecapa` | MIT |
 | Silero VAD | MIT |
+| ONNX Runtime Web (browser demo) | MIT |
 | Vox-Profile models (if added later) | Non-commercial |
 
 ## Planned sources

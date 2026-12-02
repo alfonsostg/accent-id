@@ -68,6 +68,8 @@ def predict_file(path: str | Path, model: AccentModel, encoder, cfg: dict, max_s
     wavs, _ = window_audio(speech, cfg)
     V = encoder.embed_windows(wavs, [model.layer])[0]
     res = model.predict(V, top=top, n_nearest=n_nearest or cfg["predict"]["nearest"])
+    for nb in res["nearest"]:
+        nb["url"] = reference_url(nb, cfg)
 
     warnings = []
     if total_speech < cfg["audio"]["min_speech_warn_s"]:
@@ -80,6 +82,14 @@ def predict_file(path: str | Path, model: AccentModel, encoder, cfg: dict, max_s
         "encoder": model.encoder, "layer": model.layer, "warnings": warnings,
     })
     return res
+
+
+def reference_url(row: dict, cfg: dict) -> str | None:
+    """Link to the reference recording on its source's website, where one exists."""
+    links = cfg.get("links") or {}
+    if row.get("source") == "saa" and row["rec_id"] not in set(links.get("saa_no_page") or []):
+        return links["saa_sample_url"].format(rec_id=row["rec_id"])
+    return None
 
 
 def format_text(res: dict, cfg: dict) -> str:

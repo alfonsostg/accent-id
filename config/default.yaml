@@ -125,3 +125,8 @@ predict:
 
 evaluate:
   n_folds: 5
+
+links:
+  # Every Speech Accent Archive speaker has a page with the recording and a transcription.
+  saa_sample_url: "https://accent.gmu.edu/samples/{rec_id}/"
+  saa_no_page: [ilonggo1, kirghiz1, "sa'a1"]   # no page under these names on accent.gmu.edu (checked 2026-12-02)

@@ -24,6 +24,11 @@ dependencies = [
 
 [project.optional-dependencies]
 ecapa = ["speechbrain==1.1.2"]
+web = [
+    "onnx==1.23.2",
+    "onnxruntime==1.32.0",
+    "onnxscript==0.7.2",
+]
 
 [dependency-groups]
 dev = ["pytest==9.2.0"]

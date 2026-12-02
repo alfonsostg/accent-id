@@ -8,6 +8,13 @@ models/
 *.flac
 *.ogg
 *.webm
+*.opus
+*.aac
+*.mp4
+*.caf
+
+# personal test recordings
+my_recordings/
 
 # python
 __pycache__/
@@ -26,3 +33,11 @@ __pycache__/
 kaggle.json
 access_token
 .env
+
+# Hugging Face Space build output
+space/dist/
+.claude/launch.json
+
+# browser export (assets are published to Hugging Face; parity holds decoded test audio)
+web/dist/
+web/parity/
