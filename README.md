@@ -5,6 +5,12 @@ recording of English speech. It uses utterance-level embeddings from frozen self
 nearest-neighbour retrieval and light classifiers. No deep model is trained. All processing runs on your machine.
 User audio is never sent to an external service.
 
+**Try it** in the browser at [alfonsosantiago.me/accentID](https://alfonsosantiago.me/accentID/). The page runs the
+same model, and the audio stays on your device.
+
+**Licence.** The code is MIT-licensed (`LICENSE`). The Speech Accent Archive data and everything derived from
+it (reference vectors, fitted models) are CC BY-NC-SA 4.0, so they may be used only non-commercially.
+
 **Status.** Milestones 1 (data) and 2 (prototype: WavLM-base-plus layer 6, kNN only) are done. Milestone 3 adds
 the layer sweep, more encoders, nuisance reduction, the linear probe, calibration and the full evaluation report.
 
@@ -205,6 +211,7 @@ Space now needs a paid PRO plan, which is why the published demo runs in the bro
 
 | Component | Licence |
 |---|---|
+| This code | MIT (`LICENSE`) |
 | Speech Accent Archive | CC BY-NC-SA (2.0 or 4.0, see above), non-commercial |
 | `microsoft/wavlm-base-plus`, `microsoft/wavlm-large` | No licence on the model card. The `microsoft/unilm` repository that released WavLM is MIT. |
 | `facebook/wav2vec2-xls-r-300m` | Apache-2.0 |

@@ -3,6 +3,9 @@ name = "accent-id"
 version = "0.1.0"
 description = "Prototype that predicts a speaker's native language (L1) and regional variety from English speech"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Alfonso Santiago" }]
 requires-python = ">=3.11,<3.12"
 dependencies = [
     "torch==2.15.0",
@@ -21,6 +24,11 @@ dependencies = [
     "rich==15.0.0",
     "pyyaml==6.0.4",
 ]
+
+[project.urls]
+Demo = "https://alfonsosantiago.me/accentID/"
+Repository = "https://github.com/alfonsostg/accent-id"
+Models = "https://huggingface.co/alfstg/accent-id-web"
 
 [project.optional-dependencies]
 ecapa = ["speechbrain==1.1.2"]

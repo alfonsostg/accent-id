@@ -1,6 +1,6 @@
 """Export the browser version of accent-id.
 
-    uv run --extra web python web/export.py [--model models/wavlm-base-plus-L6]
+    uv run --extra web python web/export.py [--model models/wavlm-base-plus-L6] [--extra-test-file my.m4a ...]
 
 Writes
   web/dist/    the files the web page loads (published):
@@ -39,7 +39,6 @@ DIST = ROOT / "web" / "dist"
 PARITY = ROOT / "web" / "parity"
 SAA = ROOT / "data" / "raw" / "saa" / "recordings" / "recordings"
 TEST_FILES = [SAA / f"{n}.mp3" for n in ("spanish30", "english1", "arabic50", "mandarin10", "spanish96", "vietnamese17")]
-TEST_FILES += [ROOT / "my_recordings" / n for n in ("alfonso.m4a", "alfonso_stella.m4a")]
 
 
 class PooledEncoder(torch.nn.Module):
@@ -220,7 +219,10 @@ def sha256(path: Path) -> str:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default="models/wavlm-base-plus-L6")
+    ap.add_argument("--extra-test-file", action="append", default=[], metavar="AUDIO",
+                    help="also include this recording in the parity reference (repeatable)")
     args = ap.parse_args()
+    TEST_FILES.extend(Path(f).resolve() for f in args.extra_test_file)
     cfg = load_config()
     model = load_model(resolve(args.model))
     enc = load_encoder(model.encoder, cfg, device="cpu")

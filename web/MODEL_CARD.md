@@ -16,6 +16,9 @@ The files that the [accent-id demo](https://alfonsosantiago.me/accentID/) downlo
 visitor's browser. The demo guesses a speaker's native language from about 30 seconds of English speech.
 No audio is sent anywhere. Everything runs in the browser with ONNX Runtime Web.
 
+Code (MIT): [github.com/alfonsostg/accent-id](https://github.com/alfonsostg/accent-id). The export script is
+`web/export.py`.
+
 | File | What it is |
 |---|---|
 | `wavlm_l6_pooled.onnx` | [microsoft/wavlm-base-plus](https://huggingface.co/microsoft/wavlm-base-plus) cut after transformer layer 6, with mean and standard-deviation pooling over time. fp32, unchanged weights. Input: 16 kHz mono waveform `(1, n)`. Output: a 1,536-value vector. |

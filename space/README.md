@@ -32,4 +32,5 @@ Voice activity detection uses Silero VAD (MIT).
 **Privacy.** Uploaded and recorded audio is used only to compute the result. The app does not store it,
 and Gradio's temporary files are deleted within an hour.
 
-Demo page: [alfonsosantiago.me/accentID](https://alfonsosantiago.me/accentID/)
+Demo page: [alfonsosantiago.me/accentID](https://alfonsosantiago.me/accentID/) ·
+Code: [github.com/alfonsostg/accent-id](https://github.com/alfonsostg/accent-id)
